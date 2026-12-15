@@ -8,7 +8,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
-  :root { --bg:#f4f5f2; --fg:#1b1b1b; --muted:#5a5a5a; --card:#ffffff; --line:#d5d7d0; --accent:#1f4e79; --danger:#b00020; --ok:#1b6e2a; --fs:17px; --hl:#e8702a; }
+  :root { --bg:#fff8ec; --fg:#2b1d0e; --muted:#6b5a45; --card:#ffffff; --line:#f0d9b5; --accent:#0e7c86; --danger:#c92a2a; --ok:#2b8a3e; --fs:17px; --hl:#ff7a2f; --sun:#f4b400; --sky:#2a9df4; }
+  .pin { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; border:3px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.35); }
+  .card.seen { border-left: 6px solid var(--ok); }
+  .chip { display:inline-block; padding:2px 10px; border-radius:999px; color:#fff; font-size:.85em; font-weight:700; }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --bg:#14161a; --fg:#f2f2f2; --muted:#b5b5b5; --card:#1d2026; --line:#363b44; --accent:#8ec3ff; --danger:#ff8a8a; --ok:#8be39a; --hl:#ffb27a; }
   }
@@ -16,7 +19,7 @@
   :root[data-contrast="high"] { --bg:#000; --fg:#fff; --muted:#fff; --card:#000; --line:#fff; --accent:#ffd400; --danger:#ff5555; --ok:#7CFC00; --hl:#ffd400; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; font-size: var(--fs); background: var(--bg); color: var(--fg); line-height: 1.5; }
-  header { display:flex; gap:12px; align-items:center; justify-content:space-between; padding: 10px 16px; background: var(--accent); color: var(--bg); position: sticky; top:0; z-index: 20; flex-wrap:wrap; }
+  header { display:flex; gap:12px; align-items:center; justify-content:space-between; padding: 10px 16px; background: linear-gradient(90deg, #0e7c86, #f4b400 55%, #ff7a2f); color: var(--bg); position: sticky; top:0; z-index: 20; flex-wrap:wrap; }
   header h1 { margin:0; font-size: 1.25em; }
   #pill { padding: 4px 10px; border-radius: 999px; background: var(--bg); color: var(--fg); font-size: .9em; font-weight: 700; }
   nav[role="tablist"] { display:flex; gap:6px; overflow-x:auto; padding:8px 12px; background: var(--card); border-bottom:1px solid var(--line); position: sticky; top: 52px; z-index: 19; }
@@ -55,7 +58,8 @@
 
 <nav role="tablist" aria-label="ניווט">
   <button role="tab" id="tab-mp" aria-controls="sec-mp" aria-selected="true" data-tab="mp">מפה ומסלול</button>
-  <button role="tab" id="tab-fl" aria-controls="sec-fl" aria-selected="false" data-tab="fl">טיסות</button>
+  <button role="tab" id="tab-at" aria-controls="sec-at" aria-selected="false" data-tab="at">🎉 מה לראות</button>
+  <button role="tab" id="tab-fl" aria-controls="sec-fl" aria-selected="false" data-tab="fl">✈️ טיסות</button>
   <button role="tab" id="tab-it" aria-controls="sec-it" aria-selected="false" data-tab="it">יומן</button>
   <button role="tab" id="tab-hz" aria-controls="sec-hz" aria-selected="false" data-tab="hz">סכנות</button>
   <button role="tab" id="tab-gr" aria-controls="sec-gr" aria-selected="false" data-tab="gr">ציוד ונעליים</button>
@@ -110,6 +114,13 @@
         </div>
       </aside>
     </div>
+  </section>
+
+  <!-- ===== מה לראות ===== -->
+  <section id="sec-at" role="tabpanel" aria-labelledby="tab-at" hidden>
+    <h2>🎉 מה לראות בכל עיר</h2>
+    <p class="muted">סמן ✅ מה כבר ראית. הכל רשות, והנקודות מופיעות גם במפה.</p>
+    <div id="atList"></div>
   </section>
 
   <!-- ===== טיסות ===== -->
@@ -180,7 +191,7 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script>
 window.TRIP = {
-  title: "טיול אחרי צבא 2026–2027",
+  title: "🌎 טיול אחרי צבא 2026–2027",
   flights: [
     { id: "ET405", date: "2026-12-28", from: "TLV", to: "EZE", dep: "2026-12-28T00:45:00+02:00", arr: "2026-12-28T19:55:00-03:00", airportBy: "2026-12-27T21:45:00+02:00", intl: true, code: "QKFITY", airline: "Ethiopian", note: "עצירות באדיס אבבה ובסאו פאולו. להוסיף KSML (ארוחה כשרה)." },
     { id: "JA3203", date: "2027-01-03", from: "AEP", to: "USH", dep: "2027-01-03T16:35:00-03:00", arr: "2027-01-03T20:17:00-03:00", airportBy: "2027-01-03T14:35:00-03:00", intl: false, code: "KEK4PX", airline: "JetSMART", note: "לבחור מושב חלון. אין ארוחה כשרה." },
@@ -241,6 +252,68 @@ window.TRIP = {
     { name: "פיצ'רוי (לאגונה דה לוס טרס)", at: [-49.27, -73.05] },
     { name: "פריטו מורנו (קרחון)", at: [-50.4967, -73.1372] }
   ],
+  // אטרקציות לפי עיר. הקואורדינטות בקירוב. "אפשר לוותר" = רשות.
+  attractions: [
+    { city: "בואנוס איירס", emoji: "💃", color: "#ff7a2f", items: [
+      { n: "קמינייטו (לה בוקה)", e: "🎨", at: [-34.6390, -58.3631], t: "צבעים, טנגו ברחוב" },
+      { n: "תיאטרו קולון", e: "🎭", at: [-34.6010, -58.3831], t: "אחד מאולמות האופרה היפים בעולם" },
+      { n: "בית הקברות ריקולטה", e: "🪦", at: [-34.5875, -58.3930], t: "מצבות כמו בתים קטנים" }
+    ]},
+    { city: "אושואיה", emoji: "🐧", color: "#2a9df4", items: [
+      { n: "פארק טיירה דל פואגו", e: "🌲", at: [-54.8833, -68.5000], t: "הסוף של העולם, שבילים ביער" },
+      { n: "לגונה אסמרלדה", e: "🏞️", at: [-54.8820, -68.2650], t: "טרק יום קצר עם נוף להרים" },
+      { n: "תעלת בייגל", e: "🛥️", at: [-54.8600, -68.2000], t: "שייט וצפייה בכלבי ים" }
+    ]},
+    { city: "אל צ'לטן", emoji: "🧗", color: "#7a4fd6", items: [
+      { n: "לגונה טורה", e: "🥾", at: [-49.2960, -73.0400], t: "טרק יום לאגם עם קרחון" },
+      { n: "לגונה דה לוס טרס (פיצ'רוי)", e: "⛰️", at: [-49.2740, -73.0410], t: "הטרק הכי יפה באזור, שעתיים וחצי" }
+    ]},
+    { city: "אל קלפטה", emoji: "🧊", color: "#1fa6b8", items: [
+      { n: "קרחון פריטו מורנו", e: "🧊", at: [-50.4967, -73.1372], t: "קרחון שזז, ואפשר לראות אותו מקרוב מהמסלולים" }
+    ]},
+    { city: "פוארטו נטאלס", emoji: "🥾", color: "#2f9e44", items: [
+      { n: "פארק טורס דל פיינה (הטרק W)", e: "🏔️", at: [-50.9400, -73.0600], t: "ארבעה ימי טרק עם קרחונים" },
+      { n: "מערת מילודון", e: "🦕", at: [-51.5550, -72.5330], t: "מערה ענקית עם שרידי יצור מהעבר" }
+    ]},
+    { city: "ברילוצ'ה", emoji: "🍫", color: "#8a5a2b", items: [
+      { n: "סרו קטדרל", e: "⛷️", at: [-41.1670, -71.4420], t: "סקי בקיץ? לא, אבל נוף מטורף" },
+      { n: "סרקיטו צ'יקו", e: "🛶", at: [-41.1000, -71.3300], t: "נופים של אגמים, שוקולד בדרך" },
+      { n: "סרו אוטו", e: "🌄", at: [-41.1420, -71.3170], t: "הליכה קצרה, תצפית לעיר" }
+    ]},
+    { city: "איגואסו", emoji: "💦", color: "#00a3a3", items: [
+      { n: "מפלי איגואסו (צד ארגנטינה)", e: "🌊", at: [-25.6900, -54.4420], t: "מפלים ענקיים, שביל הליכה בתוך הטבע" },
+      { n: "גרגנטה דל דיאבלו", e: "😈", at: [-25.6985, -54.4347], t: "המפל הגדול ביותר, מקום רטוב מאוד" },
+      { n: "סכר איטאיפו", e: "⚡", at: [-25.4083, -54.5889], t: "סכר ענק בצד ברזיל" }
+    ]},
+    { city: "פלוריאנופוליס", emoji: "🏖️", color: "#e8a600", items: [
+      { n: "לגונה דה קונסיסאו", e: "🌅", at: [-27.6000, -48.4500], t: "ערב שמש ליד האגם" },
+      { n: "פראיה מולה", e: "🏄", at: [-27.5997, -48.4325], t: "גלי ים ופראיה טובה לסרף" }
+    ]},
+    { city: "ריו דה ז'נרו", emoji: "🎉", color: "#e03131", items: [
+      { n: "פסל הישוע הגואל (קריסטו)", e: "✝️", at: [-22.9519, -43.2105], t: "הנוף הכי מפורסם של ריו" },
+      { n: "פאו דה אסוקאר", e: "🚠", at: [-22.9492, -43.1545], t: "רכבל מהר הסוכר, שקיעה מדהימה" },
+      { n: "קופאקבנה", e: "🏖️", at: [-22.9711, -43.1822], t: "החוף הכי מפורסם, טיול בערב" },
+      { n: "סנטה תרזה", e: "🎨", at: [-22.9150, -43.1880], t: "שכונה ציורית עם בתים צבעוניים" },
+      { n: "הסמבודרומו (קרנבל)", e: "🥁", at: [-22.9126, -43.1961], t: "מצעד הקרנבל, 13.2 אם יש כרטיסים" }
+    ]},
+    { city: "סן פרנסיסקו", emoji: "🌉", color: "#c2255c", items: [
+      { n: "גולדן גייט", e: "🌁", at: [37.8199, -122.4783], t: "הגשר האדום, שביל הליכה ורוח" },
+      { n: "אלקטרז", e: "🔒", at: [37.8267, -122.4230], t: "כלא על אי, יש להזמין מראש" },
+      { n: "פישרמנס וורף", e: "🦭", at: [37.8080, -122.4177], t: "כלבי ים וסטייקים" },
+      { n: "לומבארד סטריט", e: "🌀", at: [37.8021, -122.4187], t: "הרחוב הכי מפותל" },
+      { n: "צ'ייס סנטר (גולדן סטייט וורייורס)", e: "🏀", at: [37.7680, -122.3877], t: "אם יש משחק בתאריך שלך, זה מטורף" }
+    ]},
+    { city: "ניו יורק", emoji: "🗽", color: "#1971c2", items: [
+      { n: "סנטרל פארק", e: "🌳", at: [40.7829, -73.9654], t: "פארק ענק, טיול של שעה" },
+      { n: "פסל החירות", e: "🗽", at: [40.6892, -74.0445], t: "סירה מדרום מנהטן, להזמין מראש" },
+      { n: "טיימס סקוור", e: "🌃", at: [40.7580, -73.9855], t: "אורות וברודוויי בערב" },
+      { n: "גשר ברוקלין", e: "🌉", at: [40.7061, -73.9969], t: "הליכה על הגשר לפנות בוקר" }
+    ]},
+    { city: "דאלאס", emoji: "🤠", color: "#9c36b5", items: [
+      { n: "The Sixth Floor Museum", e: "🏛️", at: [32.7770, -96.8085], t: "מוזיאון על רצח ג'ון קנדי" },
+      { n: "Reunion Tower", e: "🔭", at: [32.7755, -96.8089], t: "תצפית על העיר" }
+    ]}
+  ],
   // רשימת ציוד. flagged = סומן כסכנה (לא מוכן)
   gear: [
     "נעליי טרק: נכנסו לרגל ונבדקו לפני הטיול",
@@ -268,7 +341,7 @@ window.TRIP = {
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DAYS = ["א", "ב", "ג", "ד", "ה", "ו", "ש"];
   const KEY = "trip-app-v2";
-  const defaults = { custom: [], hazards: [], gearDone: {}, gearFlag: {}, travelMin: 60, speed: 40, interval: 1, fs: 17, contrast: false, theme: "auto", recording: false };
+  const defaults = { custom: [], hazards: [], gearDone: {}, gearFlag: {}, seen: {}, travelMin: 60, speed: 40, interval: 1, fs: 17, contrast: false, theme: "auto", recording: false };
   let st;
   try { st = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { st = Object.assign({}, defaults); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast("לא ניתן לשמור הגדרות במכשיר."); } }
@@ -311,8 +384,14 @@ window.TRIP = {
   const map = L.map("map", { preferCanvas: true }).setView([-40, -66], 3);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
   Object.entries(window.TRIP.airports).forEach(([code, ll]) => L.circleMarker(ll, { radius: 4, color: "#1f4e79" }).bindTooltip("שדה " + code).addTo(map));
-  window.TRIP.lodging.forEach((l) => L.marker(l.at).bindPopup(`<strong>${esc(l.city)}</strong><br>${esc(l.name)}<br>${esc(l.dates)}`).addTo(map));
-  window.TRIP.places.forEach((p) => L.marker(p.at).bindPopup(esc(p.name)).addTo(map));
+  const pin = (emoji, color) => L.divIcon({ className: "", html: `<div class="pin" style="background:${color}">${emoji}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+  window.TRIP.lodging.forEach((l) => L.marker(l.at, { icon: pin("🛏️", "#6c757d") }).bindPopup(`<strong>${esc(l.city)}</strong><br>${esc(l.name)}<br>${esc(l.dates)}`).addTo(map));
+  window.TRIP.places.forEach((p) => L.marker(p.at, { icon: pin("🏔️", "#2f9e44") }).bindPopup(esc(p.name)).addTo(map));
+  // קו המסלול בין הלינות, מקווקו
+  L.polyline(window.TRIP.lodging.map((l) => l.at), { color: "#ff7a2f", weight: 3, dashArray: "8 8", opacity: 0.8 }).addTo(map);
+  // אטרקציות, כל אחת בצבע העיר
+  window.TRIP.attractions.forEach((c) => c.items.forEach((a) =>
+    L.marker(a.at, { icon: pin(a.e, c.color) }).bindPopup(`<strong>${esc(a.n)}</strong><br>${esc(a.t)}<br><span class="muted">${esc(c.city)}</span>`).addTo(map)));
   const fullLayer = L.layerGroup().addTo(map);
   const segLayer = L.layerGroup().addTo(map);
   const hzLayer = L.layerGroup().addTo(map);
@@ -562,6 +641,20 @@ window.TRIP = {
   });
   setInterval(() => { if (!$("sec-fl").hidden) renderFlights(); }, 60e3);
 
+  // ---------- מה לראות ----------
+  function renderAttractions() {
+    $("atList").innerHTML = window.TRIP.attractions.map((c) => `<div class="card" style="border-right:6px solid ${c.color}">
+      <div class="row"><span class="chip" style="background:${c.color}">${c.emoji} ${esc(c.city)}</span></div>
+      ${c.items.map((a) => { const k = c.city + "|" + a.n; return `<label class="row ${st.seen[k] ? "ok" : ""}" style="margin-top:6px;align-items:flex-start">
+        <input type="checkbox" data-seen="${esc(k)}" ${st.seen[k] ? "checked" : ""}>
+        <span><span aria-hidden="true">${a.e}</span> <strong>${esc(a.n)}</strong><br><span class="muted">${esc(a.t)}</span></span></label>`; }).join("")}
+    </div>`).join("");
+  }
+  $("atList").addEventListener("change", (e) => {
+    const k = e.target.dataset.seen; if (k == null) return;
+    st.seen[k] = e.target.checked; save(); renderAttractions();
+  });
+
   // ---------- יומן ----------
   function renderItinerary() {
     const items = [...window.TRIP.days.map((d) => ({ ...d, src: "base" })), ...st.custom.map((d) => ({ ...d, src: "custom" }))];
@@ -704,7 +797,7 @@ window.TRIP = {
     if (e.key === "ArrowRight") tabs[(i - 1 + tabs.length) % tabs.length].focus();
   }));
 
-  function renderAll() { renderItinerary(); renderFlights(); renderHazards(); drawHazards(); renderGear(); renderRec(); }
+  function renderAll() { renderItinerary(); renderFlights(); renderHazards(); drawHazards(); renderGear(); renderRec(); renderAttractions(); }
 
   // ---------- אתחול ----------
   $("title").textContent = window.TRIP.title;
