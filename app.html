@@ -17,6 +17,16 @@
   .banner { height:110px; border-radius:12px; background-size:cover; background-position:center; margin-bottom:10px; position:relative; overflow:hidden; }
   .banner::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 20%, rgba(0,0,0,.55)); }
   .banner h2 { position:absolute; bottom:8px; right:14px; z-index:1; color:#fff; margin:0; }
+  nav[role="tablist"] button { min-width:120px; min-height:64px; color:#fff; font-weight:700; text-shadow:0 1px 3px rgba(0,0,0,.7); border:none; background-size:cover; background-position:center; background-color:#333; }
+  nav[role="tablist"] button[aria-selected="true"] { outline:3px solid var(--hl); outline-offset:-3px; }
+  .cityphoto {
+  button[data-tab="mp"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/paine-grande.webp); }
+  button[data-tab="at"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/iguazu.jpg); }
+  button[data-tab="fl"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/nyc.jpg); }
+  button[data-tab="it"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/ushuaia.jpg); }
+  button[data-tab="hz"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/perito-moreno.jpg); }
+  button[data-tab="gr"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/chalten.jpg); }
+  button[data-tab="st"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/bariloche.jpg); }
   .cityphoto { width:100%; height:120px; object-fit:cover; border-radius:8px; display:block; margin-bottom:8px; }
   svg.ic { width:1em; height:1em; vertical-align:-0.15em; flex:none; }
   .card.seen { border-right: 6px solid var(--ok); }
@@ -127,21 +137,21 @@
 
   <!-- ===== מה לראות ===== -->
   <section id="sec-at" role="tabpanel" aria-labelledby="tab-at" hidden>
-    <h2>מה לראות בכל עיר</h2>
+    <div class="banner" style="background-image:url(photos/iguazu.jpg)"><h2>מה לראות בכל עיר</h2></div>
     <p class="muted">סמן מה כבר ראית. הכל רשות, והנקודות מופיעות גם במפה.</p>
     <div id="atList"></div>
   </section>
 
   <!-- ===== טיסות ===== -->
   <section id="sec-fl" role="tabpanel" aria-labelledby="tab-fl" hidden>
-    <div class="banner" style="background-image:url(photos/golden-gate.jpg)"><h2>טיסות</h2></div>
+    <div class="banner" style="background-image:url(photos/nyc.jpg)"><h2>טיסות</h2></div>
     <p class="muted">שעות לפי השעון המקומי של השדה. "צא מהבית עד" = שעת שדה פחות זמן נסיעה שהגדרת. לחץ "הצג במפה" כדי לראות את המסלול של הטיסה.</p>
     <div id="flList"></div>
   </section>
 
   <!-- ===== יומן ===== -->
   <section id="sec-it" role="tabpanel" aria-labelledby="tab-it" hidden>
-    <h2>יומן</h2>
+    <div class="banner" style="background-image:url(photos/ushuaia.jpg)"><h2>יומן</h2></div>
     <div class="card">
       <form id="addItem" class="row" aria-label="הוספת פריט ליומן">
         <label>תאריך <input type="date" id="itDate" required></label>
@@ -154,7 +164,7 @@
 
   <!-- ===== סכנות ===== -->
   <section id="sec-hz" role="tabpanel" aria-labelledby="tab-hz" hidden>
-    <h2>סכנות (חורים פתוחים)</h2>
+    <div class="banner" style="background-image:url(photos/perito-moreno.jpg)"><h2>סכנות (חורים פתוחים)</h2></div>
     <p class="muted">במפה: סמן "מצב סימון סכנה" ולחץ על המקום. הסכנות מופיעות גם כאן ובייצוא GPX.</p>
     <div class="row"><label><input type="checkbox" id="markMode"> מצב סימון סכנה (לחיצה על המפה)</label><button id="exportGpx">ייצוא סכנות GPX</button></div>
     <div id="hzList"></div>
@@ -162,14 +172,14 @@
 
   <!-- ===== ציוד ===== -->
   <section id="sec-gr" role="tabpanel" aria-labelledby="tab-gr" hidden>
-    <h2>ציוד ונעליים</h2>
+    <div class="banner" style="background-image:url(photos/paine-grande.webp)"><h2>ציוד ונעליים</h2></div>
     <p class="muted">סמן פריט כסכנה אם הוא לא מוכן. פריטים בסכנה מופיעים בסיכום למעלה.</p>
     <div id="grList"></div>
   </section>
 
   <!-- ===== הגדרות וייצוא ===== -->
   <section id="sec-st" role="tabpanel" aria-labelledby="tab-st" hidden>
-    <h2>הגדרות וייצוא</h2>
+    <div class="banner" style="background-image:url(photos/bariloche.jpg)"><h2>הגדרות וייצוא</h2></div>
     <div class="card">
       <label>גודל טקסט <input type="range" id="fs" min="15" max="26" step="1"></label>
       <div><label><input type="checkbox" id="contrast"> ניגודיות גבוהה</label></div>
@@ -240,7 +250,14 @@
     tower: '<path d="M12 3v18M8 21h8M9 7h6l-2-4M9 7l-2 5h10l-2-5"/>',
     warn: '<path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18v.5"/>',
     bus: '<rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 10h16M8 17l-2 4M16 17l2 4"/>',
-    check: '<path d="M4 12l5 5L20 6"/>'
+    check: '<path d="M4 12l5 5L20 6"/>',
+    boot: '<path d="M6 3h6v9l6 3v4H6z"/>',
+    bag: '<rect x="5" y="8" width="14" height="13" rx="2"/><path d="M9 8V5h6v3"/>',
+    sock: '<path d="M8 3h7v10l3 3v3h-10z"/>',
+    stove: '<rect x="3" y="12" width="18" height="6" rx="1"/><circle cx="8" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/>',
+    rain: '<path d="M7 16a5 5 0 0 1 1-10 6 6 0 0 1 11 2 4 4 0 0 1-1 8z"/><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/>',
+    power: '<rect x="6" y="6" width="12" height="14" rx="2"/><path d="M11 3v3M13 3v3M10 12h4"/>',
+    doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>'
   };
   function ic(name, size) {
     const s = size ? ` width="${size}" height="${size}"` : "";
@@ -569,6 +586,8 @@
   });
 
   // ---------- יומן ----------
+  function iconFor(t) { return /טיסה/.test(t) ? "plane" : /טרק|פיינה|W/.test(t) ? "trek" : /אוטובוס/.test(t) ? "bus" : /פלוריאנופוליס|וילה/.test(t) ? "beach" : "pin"; }
+  const GEAR_ICON = ["boot", "boot", "bag", "sock", "bag", "stove", "bag", "rain", "power", "doc"];
   function renderItinerary() {
     const items = [...window.TRIP.days.map((d) => ({ ...d, src: "base" })), ...st.custom.map((d) => ({ ...d, src: "custom" }))];
     items.sort((a, b) => a.date.localeCompare(b.date));
@@ -576,7 +595,7 @@
       const d = new Date(it.date + "T12:00:00");
       const label = `${DAYS[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
       const del = it.src === "custom" ? `<button class="danger" data-del="${esc(it.id)}" aria-label="מחק ${esc(it.text)}">מחק</button>` : "";
-      return `<div class="card row"><strong style="min-width:9em">${label}</strong><span style="flex:1">${esc(it.text)}</span>${del}</div>`;
+      return `<div class="card row"><strong style="min-width:9em">${label}</strong>${ic(iconFor(it.text), 20)}<span style="flex:1">${esc(it.text)}</span>${del}</div>`;
     }).join("");
   }
   $("addItem").addEventListener("submit", (e) => {
@@ -610,7 +629,7 @@
   function renderGear() {
     const flagged = window.TRIP.gear.filter((_, i) => st.gearFlag[i]).length;
     $("grList").innerHTML = window.TRIP.gear.map((g, i) => `<div class="card row">
-      <label style="flex:1"><input type="checkbox" data-gd="${i}" ${st.gearDone[i] ? "checked" : ""}> ${esc(g)}</label>
+      <label style="flex:1"><input type="checkbox" data-gd="${i}" ${st.gearDone[i] ? "checked" : ""}> ${ic(GEAR_ICON[i] || "bag", 22)} ${esc(g)}</label>
       <button data-gf="${i}" aria-pressed="${!!st.gearFlag[i]}" class="${st.gearFlag[i] ? "danger" : ""}">${st.gearFlag[i] ? "בסכנה" : "סמן סכנה"}</button></div>`).join("")
       + (flagged ? `<p class="warn">${flagged} פריטים מסומנים כסכנה</p>` : "");
   }
