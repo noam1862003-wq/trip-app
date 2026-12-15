@@ -1,0 +1,22 @@
+// שומר את קבצי האפליקציה כדי שתעבוד גם בלי אינטרנט. מפת אריחים לא נשמרת.
+const CACHE = "trip-app-v1";
+const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg", "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css"];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(self.clients.claim());
+});
+
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(
+    fetch(e.request).then((res) => {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+      return res;
+    }).catch(() => caches.match(e.request))
+  );
+});
