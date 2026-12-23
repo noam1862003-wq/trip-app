@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4e79">
+<title>מסע הטיול</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<style>
+  :root { --bg:#f6f4ef; --fg:#1f2328; --muted:#5f6670; --card:#ffffff; --line:#dcd8cf; --accent:#1d4e5f; --danger:#a83232; --ok:#2e6b3f; --fs:17px; --hl:#b5523b; }
+  .pin { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.35); }
+  .pin svg { width:18px; height:18px; }
+  .hero { height:150px; border-radius:12px; background-size:cover; background-position:center; position:relative; margin:12px 0; overflow:hidden; }
+  .hero::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 30%, rgba(0,0,0,.6)); }
+  .hero span { position:absolute; bottom:10px; right:14px; z-index:1; color:#fff; font-size:1.3em; font-weight:700; }
+  .banner { height:110px; border-radius:12px; background-size:cover; background-position:center; margin-bottom:10px; position:relative; overflow:hidden; }
+  .banner::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 20%, rgba(0,0,0,.55)); }
+  .banner h2 { position:absolute; bottom:8px; right:14px; z-index:1; color:#fff; margin:0; }
+  nav[role="tablist"] button { min-width:120px; min-height:64px; color:#fff; font-weight:700; text-shadow:0 1px 3px rgba(0,0,0,.7); border:none; background-size:cover; background-position:center; background-color:#333; }
+  nav[role="tablist"] button[aria-selected="true"] { outline:3px solid var(--hl); outline-offset:-3px; }
+  button[data-tab="mp"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/paine-grande.webp); }
+  button[data-tab="at"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/iguazu.jpg); }
+  button[data-tab="fl"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/nyc.jpg); }
+  button[data-tab="it"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/ushuaia.jpg); }
+  button[data-tab="sl"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/floripa.jpg); }
+  button[data-tab="hz"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/perito-moreno.jpg); }
+  button[data-tab="gr"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/chalten.jpg); }
+  button[data-tab="st"] { background-image: linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)), url(photos/bariloche.jpg); }
+  .night { border-top:1px solid var(--line); padding:6px 0; flex-wrap:nowrap; }
+  .night strong { min-width:5.5em; }
+  .night span { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .card.tonight { border-right:6px solid var(--hl); }
+  .cityphoto { width:100%; height:120px; object-fit:cover; border-radius:8px; display:block; margin-bottom:8px; }
+  svg.ic { width:1em; height:1em; vertical-align:-0.15em; flex:none; }
+  .card.seen { border-right: 6px solid var(--ok); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#14161a; --fg:#f2f2f2; --muted:#b5b5b5; --card:#1d2026; --line:#363b44; --accent:#8ec3ff; --danger:#ff8a8a; --ok:#8be39a; --hl:#ffb27a; }
+  }
+  :root[data-theme="dark"] { --bg:#14161a; --fg:#f2f2f2; --muted:#b5b5b5; --card:#1d2026; --line:#363b44; --accent:#8ec3ff; --danger:#ff8a8a; --ok:#8be39a; --hl:#ffb27a; }
+  :root[data-contrast="high"] { --bg:#000; --fg:#fff; --muted:#fff; --card:#000; --line:#fff; --accent:#ffd400; --danger:#ff5555; --ok:#7CFC00; --hl:#ffd400; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; font-size: var(--fs); background: var(--bg); color: var(--fg); line-height: 1.5; }
+  header { display:flex; gap:12px; align-items:center; justify-content:space-between; padding: 10px 16px; background: var(--accent); color: var(--bg); position: sticky; top:0; z-index: 20; flex-wrap:wrap; }
+  header h1 { margin:0; font-size: 1.25em; }
+  #pill { padding: 4px 10px; border-radius: 999px; background: var(--bg); color: var(--fg); font-size: .9em; font-weight: 700; }
+  nav[role="tablist"] { display:flex; gap:6px; overflow-x:auto; padding:8px 12px; background: var(--card); border-bottom:1px solid var(--line); position: sticky; top: 52px; z-index: 19; }
+  button, .btn { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; min-height: 44px; white-space: nowrap; }
+  button[aria-selected="true"], button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  button.danger { color: var(--danger); }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible, .btn:focus-within { outline: 3px solid var(--hl); outline-offset: 2px; }
+  main { padding: 12px 16px 80px; max-width: 1200px; margin: 0 auto; }
+  section[hidden] { display: none; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 12px; margin: 8px 0; }
+  .muted { color: var(--muted); font-size: .9em; }
+  .warn { color: var(--danger); font-weight: 700; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input, select, textarea { font: inherit; padding: 8px; border-radius: 8px; border:1px solid var(--line); background: var(--card); color: var(--fg); min-height: 44px; }
+  label { display:inline-flex; gap:6px; align-items:center; min-height:44px; }
+  .sr-only { position:absolute; left:-9999px; }
+  /* מפה: בדסקטופ מפה + פאנל צד; בטלפון מוערם */
+  .mapgrid { display:grid; grid-template-columns: minmax(0,1fr) 340px; gap: 12px; align-items: start; }
+  #map { height: 62vh; min-height: 340px; border-radius: 12px; border:1px solid var(--line); }
+  .side { display:flex; flex-direction:column; gap: 8px; }
+  @media (max-width: 900px) { .mapgrid { grid-template-columns: 1fr; } #map { height: 55vh; } }
+  .stat { display:grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .stat div b { display:block; font-size: 1.1em; }
+  svg.alt { width:100%; height:90px; background: var(--card); border:1px solid var(--line); border-radius:8px; }
+  #alert { font-weight:700; padding:8px; border-radius:8px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">מסע הטיול</h1>
+  <span id="pill" role="status" aria-live="polite">מעקב כבוי</span>
+</header>
+<div class="hero" style="background-image:url(photos/rio.jpg)" role="img" aria-label="ריו דה ז'ג'נרו"><span>טיול אחרי צבא 2026–2027</span></div>
+
+<nav role="tablist" aria-label="ניווט">
+  <button role="tab" id="tab-mp" aria-controls="sec-mp" aria-selected="true" data-tab="mp">מפה ומסלול</button>
+  <button role="tab" id="tab-at" aria-controls="sec-at" aria-selected="false" data-tab="at">מה לראות</button>
+  <button role="tab" id="tab-fl" aria-controls="sec-fl" aria-selected="false" data-tab="fl">טיסות</button>
+  <button role="tab" id="tab-it" aria-controls="sec-it" aria-selected="false" data-tab="it">יומן</button>
+  <button role="tab" id="tab-sl" aria-controls="sec-sl" aria-selected="false" data-tab="sl">לינות</button>
+  <button role="tab" id="tab-hz" aria-controls="sec-hz" aria-selected="false" data-tab="hz">סכנות</button>
+  <button role="tab" id="tab-gr" aria-controls="sec-gr" aria-selected="false" data-tab="gr">ציוד ונעליים</button>
+  <button role="tab" id="tab-st" aria-controls="sec-st" aria-selected="false" data-tab="st">הגדרות וייצוא</button>
+</nav>
+
+<main>
+  <div id="sr" class="sr-only" aria-live="polite"></div>
+
+  <!-- ===== מפה ומסלול ===== -->
+  <section id="sec-mp" role="tabpanel" aria-labelledby="tab-mp">
+    <div class="mapgrid">
+      <div>
+        <div id="map" role="region" aria-label="מפה"></div>
+        <p class="muted">המפה: © OpenStreetMap contributors.</p>
+      </div>
+      <aside class="side" aria-label="פרטי מסלול">
+        <div class="card">
+          <div class="row">
+            <button id="recBtn" class="primary">התחל מעקב</button>
+            <label><input type="checkbox" id="follow"> עקוב אחרי המיקום</label>
+          </div>
+          <p class="muted" id="recInfo">המעקב שומר נקודה כל <span id="ivl">1</span> שנייה, רק בזמן שהאפליקציה פתוחה ומסך המכשיר דלוק.</p>
+        </div>
+
+        <div class="card">
+          <label for="viewSel"><strong>תצוגה</strong></label>
+          <select id="viewSel" style="width:100%"></select>
+          <div id="viewStats" class="stat" style="margin-top:8px"></div>
+        </div>
+
+        <div class="card">
+          <strong>פרופיל גובה</strong>
+          <svg id="altSvg" class="alt" viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="גרף גובה לאורך התצוגה"></svg>
+          <div id="altLbl" class="muted">אין נתוני גובה</div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <button id="playBtn" aria-label="נגן">נגן</button>
+            <label>מהירות <select id="playSpd"><option value="1">×1</option><option value="10" selected>×10</option><option value="60">×60</option><option value="600">×600</option></select></label>
+          </div>
+          <label for="scrub" class="muted" style="display:block;margin-top:8px">מיקום בזמן</label>
+          <input type="range" id="scrub" min="0" max="0" value="0" style="width:100%">
+          <div id="pointInfo" class="stat" style="margin-top:8px"></div>
+        </div>
+
+        <div class="card">
+          <strong>מיקום חי</strong>
+          <div id="alert" role="status"></div>
+          <div id="liveInfo" class="muted">אין מיקום עדיין.</div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== מה לראות ===== -->
+  <section id="sec-at" role="tabpanel" aria-labelledby="tab-at" hidden>
+    <div class="banner" style="background-image:url(photos/iguazu.jpg)"><h2>מה לראות בכל עיר</h2></div>
+    <p class="muted">סמן מה כבר ראית. הכל רשות, והנקודות מופיעות גם במפה.</p>
+    <div id="atList"></div>
+  </section>
+
+  <!-- ===== טיסות ===== -->
+  <section id="sec-fl" role="tabpanel" aria-labelledby="tab-fl" hidden>
+    <div class="banner" style="background-image:url(photos/nyc.jpg)"><h2>טיסות</h2></div>
+    <p class="muted">שעות לפי השעון המקומי של השדה. "צא מהבית עד" = שעת שדה פחות זמן נסיעה שהגדרת. לחץ "הצג במפה" כדי לראות את המסלול של הטיסה.</p>
+    <div id="flList"></div>
+  </section>
+
+  <!-- ===== יומן ===== -->
+  <section id="sec-it" role="tabpanel" aria-labelledby="tab-it" hidden>
+    <div class="banner" style="background-image:url(photos/ushuaia.jpg)"><h2>יומן</h2></div>
+    <div class="card">
+      <form id="addItem" class="row" aria-label="הוספת פריט ליומן">
+        <label>תאריך <input type="date" id="itDate" required></label>
+        <label style="flex:1">מה <input type="text" id="itText" required style="width:100%"></label>
+        <button class="primary" type="submit">הוסף</button>
+      </form>
+    </div>
+    <div id="itList"></div>
+  </section>
+
+  <!-- ===== לינות ===== -->
+  <section id="sec-sl" role="tabpanel" aria-labelledby="tab-sl" hidden>
+    <div class="banner" style="background-image:url(photos/floripa.jpg)"><h2>לינות</h2></div>
+    <p class="muted">איפה ישנים בכל לילה. מה שתערוך כאן נשמר רק בטלפון שלך.</p>
+    <div id="slTop"></div>
+    <div id="slList"></div>
+  </section>
+
+  <!-- ===== סכנות ===== -->
+  <section id="sec-hz" role="tabpanel" aria-labelledby="tab-hz" hidden>
+    <div class="banner" style="background-image:url(photos/perito-moreno.jpg)"><h2>סכנות (חורים פתוחים)</h2></div>
+    <p class="muted">במפה: סמן "מצב סימון סכנה" ולחץ על המקום. הסכנות מופיעות גם כאן ובייצוא GPX.</p>
+    <div class="row"><label><input type="checkbox" id="markMode"> מצב סימון סכנה (לחיצה על המפה)</label><button id="exportGpx">ייצוא סכנות GPX</button></div>
+    <div id="hzList"></div>
+  </section>
+
+  <!-- ===== ציוד ===== -->
+  <section id="sec-gr" role="tabpanel" aria-labelledby="tab-gr" hidden>
+    <div class="banner" style="background-image:url(photos/paine-grande.webp)"><h2>ציוד ונעליים</h2></div>
+    <p class="muted">סמן פריט כסכנה אם הוא לא מוכן. פריטים בסכנה מופיעים בסיכום למעלה.</p>
+    <div id="grList"></div>
+  </section>
+
+  <!-- ===== הגדרות וייצוא ===== -->
+  <section id="sec-st" role="tabpanel" aria-labelledby="tab-st" hidden>
+    <div class="banner" style="background-image:url(photos/bariloche.jpg)"><h2>הגדרות וייצוא</h2></div>
+    <div class="card">
+      <label>גודל טקסט <input type="range" id="fs" min="15" max="26" step="1"></label>
+      <div><label><input type="checkbox" id="contrast"> ניגודיות גבוהה</label></div>
+      <div><label>ערכה <select id="theme"><option value="auto">לפי המכשיר</option><option value="light">בהיר</option><option value="dark">כהה</option></select></label></div>
+      <div><label>זמן נסיעה לשדה (דקות) <input type="number" id="travelMin" min="0" step="5"></label></div>
+      <div><label>מהירות ממוצעת לחישוב (קמ"ש) <input type="number" id="speed" min="5" step="5"></label></div>
+      <div><label>שמירת נקודה כל (שניות) <input type="number" id="interval" min="1" step="1"></label></div>
+    </div>
+    <div class="card">
+      <strong>מסלול</strong>
+      <p class="muted">מסלול נשמר במכשיר שבו הוא נאסף. כדי לראות אותו במחשב: ייצא JSON בטלפון, העבר לאותו קובץ index.html במחשב, וטען אותו בכפתור "טען מסלול".</p>
+      <div class="row">
+        <button id="exportTrackJson">ייצוא מסלול (JSON)</button>
+        <button id="exportTrackGpx">ייצוא מסלול (GPX)</button>
+        <label class="btn">טען מסלול (JSON או GPX)<input type="file" id="importTrack" accept=".json,.gpx,application/json,application/gpx+xml" class="sr-only"></label>
+        <button id="clearTrack" class="danger">מחק מסלול</button>
+      </div>
+      <p class="muted" id="trackCount"></p>
+    </div>
+    <div class="card row">
+      <button id="exportAll">שמירת גיבוי (JSON)</button>
+      <label class="btn">טען גיבוי<input type="file" id="importAll" accept="application/json" class="sr-only"></label>
+      <button id="resetAll" class="danger">מחק פריטים, סכנות וסימוני ציוד</button>
+    </div>
+  </section>
+</main>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script>
+/*__TRIP_DATA__*/
+</script>
+<script>
+(function () {
+  "use strict";
+  if (!window.TRIP || typeof L === "undefined") {
+    document.body.insertAdjacentHTML("afterbegin", '<p class="warn" style="padding:16px">לא ניתן לטעון את האפליקציה: ודא ש-vendor/leaflet קיים לצד index.html.</p>');
+    return;
+  }
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const flName = (f) => [f.airline, f.id].filter(Boolean).join(" ");
+  const DAYS = ["א", "ב", "ג", "ד", "ה", "ו", "ש"];
+  // אייקוני קו פשוטים (SVG), בלי אמוג'י ובלי תמונות חיצוניות
+  const ICONS = {
+    plane: '<path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+    bed: '<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="1.5"/>',
+    mountain: '<path d="M3 20l6-10 4 6 3-4 5 8z"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    camera: '<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-2h5L16 7"/>',
+    ticket: '<path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 0 0-4V5H3z"/><path d="M14 5v14"/>',
+    bird: '<path d="M3 12c3-5 8-6 11-3l3-2 1 3c-1 4-5 7-10 7-2 0-3-2-5-5z"/>',
+    tree: '<path d="M12 3l6 8h-4l4 6H6l4-6H6z"/><path d="M12 17v4"/>',
+    boat: '<path d="M3 15h18l-3 5H6zM12 4v11M12 4l6 8h-6"/>',
+    trek: '<circle cx="13" cy="4" r="2"/><path d="M11 22l2-7 3 2v5M9 9l3-2 4 3 3 1M8 12l3-1"/>',
+    ice: '<path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10"/>',
+    water: '<path d="M2 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    beach: '<circle cx="12" cy="8" r="4"/><path d="M2 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+    wave: '<path d="M2 16c3 0 3-3 6-3s3 3 6 3 3-3 6-3 3 3 0 0"/>',
+    statue: '<circle cx="12" cy="5" r="2"/><path d="M9 22v-8l-2-4h10l-2 4v8M12 9v5"/>',
+    cable: '<path d="M2 6h20"/><rect x="8" y="9" width="8" height="5" rx="1"/><path d="M12 6v3"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    bridge: '<path d="M2 18c4-8 16-8 20 0M6 18V9M18 18V9M2 18h20"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    route: '<circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 6h6a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h6"/>',
+    ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 4 3 14 0 18M12 3c-3 4-3 14 0 18"/>',
+    city: '<rect x="4" y="8" width="6" height="13"/><rect x="10" y="3" width="10" height="18"/><path d="M13 7h1M13 11h1M16 7h1M16 11h1M16 15h1"/>',
+    tower: '<path d="M12 3v18M8 21h8M9 7h6l-2-4M9 7l-2 5h10l-2-5"/>',
+    warn: '<path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18v.5"/>',
+    bus: '<rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 10h16M8 17l-2 4M16 17l2 4"/>',
+    check: '<path d="M4 12l5 5L20 6"/>',
+    boot: '<path d="M6 3h6v9l6 3v4H6z"/>',
+    bag: '<rect x="5" y="8" width="14" height="13" rx="2"/><path d="M9 8V5h6v3"/>',
+    sock: '<path d="M8 3h7v10l3 3v3h-10z"/>',
+    stove: '<rect x="3" y="12" width="18" height="6" rx="1"/><circle cx="8" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/>',
+    rain: '<path d="M7 16a5 5 0 0 1 1-10 6 6 0 0 1 11 2 4 4 0 0 1-1 8z"/><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/>',
+    power: '<rect x="6" y="6" width="12" height="14" rx="2"/><path d="M11 3v3M13 3v3M10 12h4"/>',
+    doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>'
+  };
+  function ic(name, size) {
+    const s = size ? ` width="${size}" height="${size}"` : "";
+    return `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${s}>${ICONS[name] || ICONS.pin}</svg>`;
+  }
+  const CITY_PHOTO = {
+    "אושואיה": "photos/ushuaia.jpg", "אל צ'לטן": "photos/chalten.jpg", "אל קלפטה": "photos/perito-moreno.jpg",
+    "פוארטו נטאלס": "photos/torres.jpg", "ברילוצ'ה": "photos/bariloche.jpg", "איגואסו": "photos/iguazu.jpg",
+    "פלוריאנופוליס": "photos/floripa.jpg", "ריו דה ז'נרו": "photos/rio.jpg", "סן פרנסיסקו": "photos/golden-gate.jpg",
+    "ניו יורק": "photos/nyc.jpg"
+  };
+  const KEY = "trip-app-v2";
+  const defaults = { custom: [], hazards: [], gearDone: {}, gearFlag: {}, seen: {}, sleep: {}, travelMin: 60, speed: 40, interval: 1, fs: 17, contrast: false, theme: "auto", recording: false };
+  let st;
+  try { st = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { st = Object.assign({}, defaults); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast("לא ניתן לשמור הגדרות במכשיר."); } }
+  function toast(m) { $("sr").textContent = m; }
+  function hhmm(d) { return d ? new Date(d).toTimeString().slice(0, 5) : "—"; }
+  function dt(ms) { if (ms == null) return "—"; const d = new Date(ms); return `${DAYS[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1} ${d.toTimeString().slice(0, 8)}`; }
+  function offMin(iso) { const m = /([+-])(\d\d):(\d\d)$/.exec(iso || ""); return m ? (m[1] === "-" ? -1 : 1) * (+m[2] * 60 + +m[3]) : -180; }
+  // שעת קיר לפי אזור השדה (לא לפי המכשיר)
+  function wall(date, f) { return new Date(date.getTime() + offMin(f.airportBy || f.dep) * 60e3).toISOString().slice(11, 16); }
+  function hav(a, b) {
+    const R = 6371, t = (x) => x * Math.PI / 180;
+    const dLa = t(b.lat - a.lat), dLo = t(b.lng - a.lng);
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dLo / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+
+  // ---------- אחסון המסלול (IndexedDB, נקודה לפי זמן) ----------
+  let dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open("trip-track", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("pts", { keyPath: "t" });
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  function txDone(tx) { return new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); }
+  async function putPts(pts) { const d = await db(); const tx = d.transaction("pts", "readwrite"); pts.forEach((p) => tx.objectStore("pts").put(p)); return txDone(tx); }
+  async function loadTrack() {
+    const d = await db();
+    return new Promise((res, rej) => { const q = d.transaction("pts").objectStore("pts").getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  }
+  async function clearTrack() { const d = await db(); const tx = d.transaction("pts", "readwrite"); tx.objectStore("pts").clear(); return txDone(tx); }
+
+  let track = [];           // ממוין לפי זמן
+  let view = { from: 0, to: -1, name: "כל המסלול" };
+  let pos = 0, playTimer = null;
+
+  // ---------- מפה ----------
+  const map = L.map("map", { preferCanvas: true }).setView([-40, -66], 3);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+  Object.entries(window.TRIP.airports).forEach(([code, ll]) => L.circleMarker(ll, { radius: 4, color: "#1f4e79" }).bindTooltip("שדה " + code).addTo(map));
+  const pin = (name, color) => L.divIcon({ className: "", html: `<div class="pin" style="background:${color || "#1d4e5f"}">${ic(name)}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+  window.TRIP.lodging.forEach((l) => L.marker(l.at, { icon: pin("bed") }).bindPopup(`<strong>${esc(l.city)}</strong><br>${esc(l.name)}<br>${esc(l.dates)}`).addTo(map));
+  window.TRIP.places.forEach((p) => L.marker(p.at, { icon: pin("mountain") }).bindPopup(esc(p.name)).addTo(map));
+  // קו המסלול בין הלינות, מקווקו
+  L.polyline(window.TRIP.lodging.map((l) => l.at), { color: "#ff7a2f", weight: 3, dashArray: "8 8", opacity: 0.8 }).addTo(map);
+  // אטרקציות, כל אחת בצבע העיר
+  window.TRIP.attractions.forEach((c) => c.items.forEach((a) =>
+    L.marker(a.at, { icon: pin(a.e) }).bindPopup(`<strong>${esc(a.n)}</strong><br>${esc(a.t)}<br><span class="muted">${esc(c.city)}</span>`).addTo(map)));
+  const fullLayer = L.layerGroup().addTo(map);
+  const segLayer = L.layerGroup().addTo(map);
+  const hzLayer = L.layerGroup().addTo(map);
+  const meMarker = L.circleMarker([0, 0], { radius: 8, color: "#d40000", fillColor: "#ff3b3b", fillOpacity: 0.9, weight: 2 });
+  const playMarker = L.circleMarker([0, 0], { radius: 6, color: "#1b6e2a", fillColor: "#3ddc84", fillOpacity: 0.9, weight: 2 });
+  map.on("click", (e) => {
+    if (!$("markMode").checked) return;
+    const note = prompt("תיאור הסכנה (למשל: חור פתוח, שביל מסוכן):");
+    if (!note) return;
+    st.hazards.push({ id: "h" + Date.now(), lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6), note: note.trim(), at: new Date().toISOString() });
+    save(); drawHazards(); renderHazards(); toast("הסכנה נשמרה.");
+  });
+  function drawHazards() {
+    hzLayer.clearLayers();
+    st.hazards.forEach((h) => L.marker([h.lat, h.lng], { title: h.note }).bindPopup(esc(h.note)).addTo(hzLayer));
+  }
+
+  function drawFull() {
+    fullLayer.clearLayers();
+    if (track.length > 1) L.polyline(track.map((p) => [p.lat, p.lng]), { color: "#2a6fb0", weight: 3, opacity: 0.7, renderer: L.canvas() }).addTo(fullLayer);
+  }
+  function drawView() {
+    segLayer.clearLayers();
+    if (view.to >= view.from && track.length) {
+      const pts = track.slice(view.from, view.to + 1);
+      if (pts.length > 1) {
+        const line = L.polyline(pts.map((p) => [p.lat, p.lng]), { color: getCss("--hl"), weight: 5, renderer: L.canvas() }).addTo(segLayer);
+        map.fitBounds(line.getBounds().pad(0.15), { maxZoom: 14 });
+      }
+      playMarker.addTo(segLayer);
+    }
+  }
+  function getCss(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || "#e8702a"; }
+
+  // ---------- תצוגה: כל המסלול או טיסה ----------
+  function flightRange(f) {
+    if (!f.dep) return null;
+    const start = new Date(f.dep).getTime() - 2 * 3600e3;
+    const end = (f.arr ? new Date(f.arr).getTime() : new Date(f.dep).getTime() + 10 * 3600e3) + 1 * 3600e3;
+    let from = -1, to = -1;
+    track.forEach((p, i) => { if (p.t >= start && p.t <= end) { if (from < 0) from = i; to = i; } });
+    return from < 0 ? { from: 0, to: -1 } : { from, to };
+  }
+  function buildViewSelect() {
+    const sel = $("viewSel");
+    const cur = sel.value;
+    sel.innerHTML = `<option value="all">כל המסלול (${track.length} נקודות)</option>` +
+      window.TRIP.flights.map((f, i) => `<option value="f${i}">${esc(flName(f))} ${esc(f.from)}←${esc(f.to)}${f.dep ? "" : " (שעה לא ידועה)"}</option>`).join("");
+    if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+  }
+  function setView(key) {
+    if (key === "all" || !key) {
+      view = { from: 0, to: track.length - 1, name: "כל המסלול" };
+    } else {
+      const f = window.TRIP.flights[+key.slice(1)];
+      const r = flightRange(f);
+      view = { from: r.from, to: r.to, name: flName(f) };
+      if (r.to < 0) toast("אין נקודות מסלול לטיסה הזו עדיין.");
+    }
+    pos = view.from;
+    setPlayBounds();
+    drawView(); renderViewStats(); renderAlt(); setPos(pos);
+  }
+  function setPlayBounds() {
+    const s = $("scrub");
+    s.min = view.from; s.max = Math.max(view.from, view.to); s.value = pos;
+    s.disabled = view.to < view.from;
+  }
+  function segStats() {
+    if (view.to < view.from) return null;
+    let d = 0, maxA = null, minA = null, maxS = null;
+    for (let i = view.from; i <= view.to; i++) {
+      const p = track[i];
+      if (i > view.from) d += hav(track[i - 1], p);
+      if (p.alt != null) { maxA = maxA == null ? p.alt : Math.max(maxA, p.alt); minA = minA == null ? p.alt : Math.min(minA, p.alt); }
+      if (p.spd != null) maxS = maxS == null ? p.spd : Math.max(maxS, p.spd);
+    }
+    return { d, maxA, minA, maxS, dur: track[view.to].t - track[view.from].t };
+  }
+  function renderViewStats() {
+    const s = segStats();
+    if (!s) { $("viewStats").innerHTML = `<div class="muted" style="grid-column:1/-1">אין נקודות בתצוגה הזו עדיין.</div>`; return; }
+    const h = Math.floor(s.dur / 3600e3), m = Math.floor((s.dur % 3600e3) / 60e3);
+    $("viewStats").innerHTML = `
+      <div>משך<b>${h}ש ${m}ד'</b></div>
+      <div>מרחק<b>${s.d.toFixed(1)} ק"מ</b></div>
+      <div>גובה מקסימלי<b>${s.maxA == null ? "—" : s.maxA + " מ'"}</b></div>
+      <div>מהירות מקסימלית<b>${s.maxS == null ? "—" : Math.round(s.maxS) + " קמ\"ש"}</b></div>`;
+  }
+  function renderAlt() {
+    const svg = $("altSvg");
+    if (view.to < view.from) { svg.innerHTML = ""; $("altLbl").textContent = "אין נתונים"; return; }
+    const pts = track.slice(view.from, view.to + 1).filter((p) => p.alt != null);
+    if (pts.length < 2) { svg.innerHTML = ""; $("altLbl").textContent = "אין נתוני גובה (הטלפון לא מדווח גובה)."; return; }
+    const step = Math.max(1, Math.floor(pts.length / 300));
+    const sub = pts.filter((_, i) => i % step === 0);
+    const maxA = Math.max(...sub.map((p) => p.alt)), minA = Math.min(...sub.map((p) => p.alt));
+    const span = Math.max(1, maxA - minA);
+    const t0 = sub[0].t, t1 = sub[sub.length - 1].t || t0 + 1;
+    const xy = sub.map((p) => `${(((p.t - t0) / Math.max(1, t1 - t0)) * 300).toFixed(1)},${(85 - ((p.alt - minA) / span) * 75).toFixed(1)}`).join(" ");
+    svg.innerHTML = `<polyline points="${xy}" fill="none" stroke="${getCss("--accent")}" stroke-width="2" vector-effect="non-scaling-stroke"></polyline><line id="cursor" x1="0" x2="0" y1="0" y2="90" stroke="${getCss("--hl")}" stroke-width="1"></line>`;
+    $("altLbl").textContent = `גובה בין ${minA} ל-${maxA} מטר`;
+  }
+
+  // ---------- מיקום בזמן (נגינה) ----------
+  function setPos(i) {
+    if (view.to < view.from) return;
+    pos = Math.max(view.from, Math.min(view.to, i));
+    const p = track[pos];
+    $("scrub").value = pos;
+    playMarker.setLatLng([p.lat, p.lng]);
+    const frac = (pos - view.from) / Math.max(1, view.to - view.from);
+    const cur = document.getElementById("cursor");
+    if (cur) { cur.setAttribute("x1", (frac * 300).toFixed(1)); cur.setAttribute("x2", (frac * 300).toFixed(1)); }
+    $("pointInfo").innerHTML = `
+      <div>זמן<b>${dt(p.t)}</b></div>
+      <div>מיקום<b>${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}</b></div>
+      <div>גובה<b>${p.alt == null ? "—" : p.alt + " מ'"}</b></div>
+      <div>מהירות<b>${p.spd == null ? "—" : Math.round(p.spd) + " קמ\"ש"}</b></div>`;
+  }
+  $("scrub").addEventListener("input", (e) => setPos(+e.target.value));
+  $("playBtn").addEventListener("click", () => {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; $("playBtn").textContent = "נגן"; return; }
+    if (view.to < view.from) return;
+    const mult = +$("playSpd").value;
+    $("playBtn").textContent = "עצור";
+    let last = Date.now();
+    playTimer = setInterval(() => {
+      const now = Date.now(), advanceMs = (now - last) * mult; last = now;
+      let target = pos, t = track[pos].t + advanceMs;
+      while (target < view.to && track[target + 1].t <= t) target++;
+      setPos(target);
+      if (pos >= view.to) { clearInterval(playTimer); playTimer = null; $("playBtn").textContent = "נגן"; }
+    }, 100);
+  });
+  $("viewSel").addEventListener("change", (e) => { stopPlay(); setView(e.target.value); });
+  function stopPlay() { if (playTimer) { clearInterval(playTimer); playTimer = null; $("playBtn").textContent = "נגן"; } }
+
+  // ---------- מעקב והקלטה ----------
+  let watchId = null, wake = null, lastSaved = 0, lastFix = null;
+  async function keepAwake(on) {
+    try {
+      if (on && "wakeLock" in navigator) wake = await navigator.wakeLock.request("screen");
+      else if (!on && wake) { await wake.release(); wake = null; }
+    } catch (e) { /* לא נתמך, המסך ייכבה לפי הגדרות המכשיר */ }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && st.recording) keepAwake(true); });
+  function onFix(p) {
+    const t = p.timestamp || Date.now();
+    const pt = {
+      t, lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6),
+      alt: p.coords.altitude == null ? null : Math.round(p.coords.altitude),
+      spd: p.coords.speed == null ? null : +(p.coords.speed * 3.6).toFixed(1),
+      acc: Math.round(p.coords.accuracy)
+    };
+    lastFix = pt;
+    if (t - lastSaved >= st.interval * 1000) {
+      lastSaved = t;
+      if (!track.length || track[track.length - 1].t < t) { // נקודות חדשות מגיעות בסדר זמן
+        track.push(pt);
+        putPts([pt]).catch(() => toast("שמירת נקודה נכשלה (אחסון מלא?)"));
+        if (view.name === "כל המסלול") { view.to = track.length - 1; setPlayBounds(); drawFull(); }
+      }
+    }
+    meMarker.setLatLng([pt.lat, pt.lng]);
+    if (!map.hasLayer(meMarker)) meMarker.addTo(map);
+    if ($("follow").checked) map.panTo([pt.lat, pt.lng]);
+    updateLive();
+  }
+  function startRec() {
+    if (!navigator.geolocation) { toast("המכשיר לא תומך במיקום."); return; }
+    if (watchId != null) return;
+    watchId = navigator.geolocation.watchPosition(onFix,
+      (e) => toast("שגיאת מיקום: " + e.message),
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    st.recording = true; save(); keepAwake(true); renderRec();
+  }
+  function stopRec() {
+    if (watchId != null) navigator.geolocation.clearWatch(watchId);
+    watchId = null; st.recording = false; save(); keepAwake(false); renderRec();
+  }
+  $("recBtn").addEventListener("click", () => (watchId == null ? startRec() : stopRec()));
+  function renderRec() {
+    const on = watchId != null;
+    $("recBtn").textContent = on ? "עצור מעקב" : "התחל מעקב";
+    $("recBtn").className = on ? "danger" : "primary";
+    $("pill").textContent = on ? "מקליט" : "מעקב כבוי";
+    $("pill").style.color = on ? "var(--danger)" : "";
+    $("ivl").textContent = st.interval;
+  }
+
+  // ---------- מיקום חי והתראת שדה ----------
+  function updateLive() {
+    if (!lastFix) return;
+    const now = Date.now();
+    const age = Math.round((now - lastFix.t) / 1000);
+    const next = window.TRIP.flights.map((f) => ({ f, dl: deadline(f) })).filter((x) => x.dl && x.dl.getTime() > now).sort((a, b) => a.dl - b.dl)[0];
+    let info = `עדכון אחרון לפני ${age} שניות · דיוק ±${lastFix.acc} מ'`;
+    if (next) {
+      const ap = window.TRIP.airports[next.f.from];
+      const km = ap ? hav(lastFix, { lat: ap[0], lng: ap[1] }) : null;
+      const etaMin = km == null ? null : (km / st.speed) * 60;
+      const leaveBy = new Date(next.dl.getTime() - st.travelMin * 60e3);
+      const late = etaMin != null && now + etaMin * 60e3 > next.dl.getTime();
+      $("alert").className = late || now > leaveBy.getTime() ? "warn" : "ok";
+      $("alert").textContent = late ? "צא עכשיו, לפי המרחק לא תגיע לשדה בזמן" : now > leaveBy.getTime() ? "הגיע הזמן לצאת" : "הכל בזמן";
+      info += `<br>טיסה הבאה: ${esc(flName(next.f))} מ-${esc(next.f.from)}<br>להגיע לשדה עד ${wall(next.dl, next.f)} · צא עד ${wall(leaveBy, next.f)} (שעון השדה)<br>מרחק לשדה ${km == null ? "—" : km.toFixed(1) + " ק\"מ"} · זמן משוער ${etaMin == null ? "—" : Math.round(etaMin) + " דק'"}`;
+    } else $("alert").textContent = "";
+    $("liveInfo").innerHTML = info;
+  }
+  setInterval(updateLive, 15e3);
+  function deadline(f) {
+    if (f.airportBy) return new Date(f.airportBy);
+    if (f.dep) return new Date(new Date(f.dep).getTime() - (f.intl ? 3 : 2) * 3600e3);
+    return null;
+  }
+
+  // ---------- טיסות ----------
+  function renderFlights() {
+    const now = Date.now();
+    $("flList").innerHTML = window.TRIP.flights.map((f, i) => {
+      const dl = deadline(f);
+      const leave = dl ? new Date(dl.getTime() - st.travelMin * 60e3) : null;
+      let status = "";
+      if (dl) {
+        const diff = dl.getTime() - now;
+        status = diff < 0 ? `<span class="muted">עבר</span>` : `<span class="${diff < 3 * 3600e3 ? "warn" : "ok"}">בעוד ${Math.floor(diff / 3600e3)} שעות ו-${Math.floor((diff % 3600e3) / 60e3)} דקות</span>`;
+      }
+      const d = new Date((f.date || "") + "T12:00:00");
+      return `<div class="card">
+        <div class="row" style="justify-content:space-between"><strong>${esc(flName(f))}: ${esc(f.from)} ← ${esc(f.to)}</strong>
+        <button data-fl="${i}">הצג במפה</button></div>
+        <div>${DAYS[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()} · המראה ${f.dep ? wall(new Date(f.dep), f) : "לא ידוע"}${f.arr ? " · נחיתה " + wall(new Date(f.arr), { dep: f.arr }) : ""}</div>
+        ${dl ? `<div>להגיע לשדה עד: <strong>${wall(dl, f)}</strong> ${f.airportBy ? "" : "(מחושב)"}</div>` : `<div class="muted">שעת שדה לא ידועה, בדוק ב-PDF</div>`}
+        ${leave ? `<div>צא מהבית עד: <strong>${wall(leave, f)}</strong> (נסיעה ${st.travelMin} דק')</div>` : ""}
+        <div>${status}</div>
+        ${f.note ? `<div class="muted">${esc(f.note)}</div>` : ""}
+      </div>`;
+    }).join("");
+  }
+  $("flList").addEventListener("click", (e) => {
+    const i = e.target.dataset.fl; if (i == null) return;
+    selectTab("mp");
+    $("viewSel").value = "f" + i;
+    stopPlay(); setView("f" + i);
+    map.invalidateSize();
+  });
+  setInterval(() => { if (!$("sec-fl").hidden) renderFlights(); }, 60e3);
+
+  // ---------- מה לראות ----------
+  function renderAttractions() {
+    $("atList").innerHTML = window.TRIP.attractions.map((c) => `<div class="card">
+      ${CITY_PHOTO[c.city] ? `<img class="cityphoto" src="${CITY_PHOTO[c.city]}" alt="${esc(c.city)}" loading="lazy">` : ""}
+      <strong>${esc(c.city)}</strong>
+      ${c.items.map((a) => { const k = c.city + "|" + a.n; return `<label class="row ${st.seen[k] ? "ok" : ""}" style="margin-top:6px;align-items:flex-start">
+        <input type="checkbox" data-seen="${esc(k)}" ${st.seen[k] ? "checked" : ""}>
+        <span><span aria-hidden="true">${ic(a.e, 18)}</span> <strong>${esc(a.n)}</strong><br><span class="muted">${esc(a.t)}</span></span></label>`; }).join("")}
+    </div>`).join("");
+  }
+  $("atList").addEventListener("change", (e) => {
+    const k = e.target.dataset.seen; if (k == null) return;
+    st.seen[k] = e.target.checked; save(); renderAttractions();
+  });
+
+  // ---------- יומן ----------
+  function iconFor(t) { return /טיסה/.test(t) ? "plane" : /טרק|פיינה|W/.test(t) ? "trek" : /אוטובוס/.test(t) ? "bus" : /פלוריאנופוליס|וילה/.test(t) ? "beach" : "pin"; }
+  const GEAR_ICON = ["boot", "boot", "bag", "sock", "bag", "stove", "bag", "rain", "power", "doc"];
+  function renderItinerary() {
+    const items = [...window.TRIP.days.map((d) => ({ ...d, src: "base" })), ...st.custom.map((d) => ({ ...d, src: "custom" }))];
+    items.sort((a, b) => a.date.localeCompare(b.date));
+    $("itList").innerHTML = items.map((it) => {
+      const d = new Date(it.date + "T12:00:00");
+      const label = `${DAYS[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+      const del = it.src === "custom" ? `<button class="danger" data-del="${esc(it.id)}" aria-label="מחק ${esc(it.text)}">מחק</button>` : "";
+      return `<div class="card row"><strong style="min-width:9em">${label}</strong>${ic(iconFor(it.text), 20)}<span style="flex:1">${esc(it.text)}</span>${del}</div>`;
+    }).join("");
+  }
+  $("addItem").addEventListener("submit", (e) => {
+    e.preventDefault();
+    st.custom.push({ id: "c" + Date.now(), date: $("itDate").value, text: $("itText").value.trim() });
+    save(); $("itText").value = ""; renderItinerary(); toast("הפריט נוסף.");
+  });
+  $("itList").addEventListener("click", (e) => {
+    const id = e.target.dataset.del; if (!id || !confirm("למחוק את הפריט?")) return;
+    st.custom = st.custom.filter((c) => c.id !== id); save(); renderItinerary();
+  });
+
+  // ---------- לינות ----------
+  const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const nightLabel = (iso) => { const d = new Date(iso + "T12:00:00"); return `${DAYS[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}`; };
+  function nightList() {
+    const out = [], r = window.TRIP.tripNights;
+    for (const d = new Date(r.from + "T12:00:00"); isoDay(d) < r.to; d.setDate(d.getDate() + 1)) {
+      const date = isoDay(d), n = window.TRIP.nights.find((x) => date >= x.from && date < x.to) || { city: "לא ידוע", name: "" };
+      out.push({ date, city: n.city, name: st.sleep[date] || n.name });
+    }
+    return out;
+  }
+  function renderSleep() {
+    const all = nightList(), today = isoDay(new Date());
+    const missing = all.filter((n) => !n.name).length, now = all.find((n) => n.date === today);
+    $("slTop").innerHTML = (now ? `<div class="card tonight"><span class="muted">הלילה</span><br><strong>${ic("bed", 20)} ${esc(now.name || "חסר מקום לינה")}</strong> · ${esc(now.city)}</div>` : "")
+      + (missing ? `<p class="warn">חסר מקום לינה ל-${missing} לילות</p>` : `<p class="ok">יש מקום לינה לכל הלילות</p>`);
+    const groups = [];
+    all.forEach((n) => { const g = groups[groups.length - 1]; if (g && g.city === n.city) g.nights.push(n); else groups.push({ city: n.city, nights: [n] }); });
+    $("slList").innerHTML = groups.map((g) => `<div class="card">
+      ${CITY_PHOTO[g.city] ? `<img class="cityphoto" src="${CITY_PHOTO[g.city]}" alt="" loading="lazy">` : ""}
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><strong>${esc(g.city)}</strong><span class="muted">${g.nights.length === 1 ? "לילה אחד" : g.nights.length + " לילות"}</span></div>
+      ${g.nights.map((n) => `<div class="row night"><strong>${nightLabel(n.date)}</strong><span class="${n.name ? "" : "warn"}">${esc(n.name || "חסר")}</span><button data-sl="${n.date}" aria-label="ערוך לינה ${nightLabel(n.date)}">ערוך</button></div>`).join("")}
+    </div>`).join("");
+  }
+  $("slList").addEventListener("click", (e) => {
+    const date = e.target.dataset.sl; if (!date) return;
+    const cur = nightList().find((n) => n.date === date);
+    const v = prompt(`איפה ישנים ב-${nightLabel(date)}? (ריק = חזרה למקור)`, cur.name);
+    if (v === null) return;
+    if (v.trim()) st.sleep[date] = v.trim(); else delete st.sleep[date];
+    save(); renderSleep(); toast("הלינה נשמרה.");
+  });
+
+  // ---------- סכנות ----------
+  function renderHazards() {
+    $("hzList").innerHTML = st.hazards.length ? st.hazards.map((h) => `<div class="card row">
+      <span class="warn" aria-hidden="true">${ic("warn")}</span>
+      <span style="flex:1">${esc(h.note)} <span class="muted">(${h.lat}, ${h.lng})</span></span>
+      <button class="danger" data-hz="${esc(h.id)}" aria-label="מחק סכנה ${esc(h.note)}">מחק</button></div>`).join("")
+      : `<p class="muted">עדיין לא סומנו סכנות.</p>`;
+  }
+  $("hzList").addEventListener("click", (e) => {
+    const id = e.target.dataset.hz; if (!id) return;
+    st.hazards = st.hazards.filter((h) => h.id !== id); save(); renderHazards(); drawHazards();
+  });
+  $("exportGpx").addEventListener("click", () => {
+    const pts = st.hazards.map((h) => `  <wpt lat="${h.lat}" lon="${h.lng}"><name>${esc(h.note)}</name><desc>${esc(h.note)}</desc><sym>Danger</sym><time>${h.at}</time></wpt>`).join("\n");
+    download("hazards.gpx", `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="trip-app" xmlns="http://www.topografix.com/GPX/1/1">\n${pts}\n</gpx>\n`, "application/gpx+xml");
+  });
+
+  // ---------- ציוד ----------
+  function renderGear() {
+    const flagged = window.TRIP.gear.filter((_, i) => st.gearFlag[i]).length;
+    $("grList").innerHTML = window.TRIP.gear.map((g, i) => `<div class="card row">
+      <label style="flex:1"><input type="checkbox" data-gd="${i}" ${st.gearDone[i] ? "checked" : ""}> ${ic(GEAR_ICON[i] || "bag", 22)} ${esc(g)}</label>
+      <button data-gf="${i}" aria-pressed="${!!st.gearFlag[i]}" class="${st.gearFlag[i] ? "danger" : ""}">${st.gearFlag[i] ? "בסכנה" : "סמן סכנה"}</button></div>`).join("")
+      + (flagged ? `<p class="warn">${flagged} פריטים מסומנים כסכנה</p>` : "");
+  }
+  $("grList").addEventListener("change", (e) => { const i = e.target.dataset.gd; if (i == null) return; st.gearDone[i] = e.target.checked; save(); });
+  $("grList").addEventListener("click", (e) => { const i = e.target.dataset.gf; if (i == null) return; st.gearFlag[i] = !st.gearFlag[i]; save(); renderGear(); });
+
+  // ---------- ייצוא וייבוא ----------
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function trackGpx(pts) {
+    const body = pts.map((p) => `<trkpt lat="${p.lat}" lon="${p.lng}">${p.alt != null ? `<ele>${p.alt}</ele>` : ""}<time>${new Date(p.t).toISOString()}</time></trkpt>`).join("\n");
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="trip-app" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>מסלול הטיול</name><trkseg>\n${body}\n</trkseg></trk>\n</gpx>\n`;
+  }
+  $("exportTrackJson").addEventListener("click", () => {
+    if (!track.length) return toast("אין מסלול לייצוא עדיין.");
+    download("track.json", JSON.stringify({ v: 2, pts: track }), "application/json");
+  });
+  $("exportTrackGpx").addEventListener("click", () => {
+    if (!track.length) return toast("אין מסלול לייצוא עדיין.");
+    download("track.gpx", trackGpx(track), "application/gpx+xml");
+  });
+  $("importTrack").addEventListener("change", (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = async () => {
+      try {
+        let pts;
+        if (f.name.toLowerCase().endsWith(".gpx")) {
+          const doc = new DOMParser().parseFromString(rd.result, "application/xml");
+          pts = [...doc.getElementsByTagName("trkpt")].map((n) => {
+            const tm = n.getElementsByTagName("time")[0], el = n.getElementsByTagName("ele")[0];
+            return { t: Date.parse(tm ? tm.textContent : ""), lat: +n.getAttribute("lat"), lng: +n.getAttribute("lon"), alt: el ? Math.round(+el.textContent) : null, spd: null, acc: null };
+          }).filter((p) => p.t && !isNaN(p.t));
+        } else pts = JSON.parse(rd.result).pts;
+        await putPts(pts);
+        track = await loadTrack();
+        afterTrackChange();
+        toast(`נטענו ${pts.length} נקודות מסלול.`);
+      } catch (err) { toast("קובץ מסלול לא תקין."); }
+    };
+    rd.readAsText(f);
+  });
+  $("clearTrack").addEventListener("click", async () => {
+    if (!confirm("למחוק את כל המסלול שנאסף במכשיר הזה?")) return;
+    await clearTrack(); track = []; lastSaved = 0; afterTrackChange(); toast("המסלול נמחק.");
+  });
+  function afterTrackChange() {
+    buildViewSelect(); drawFull();
+    view = { from: 0, to: track.length - 1, name: "כל המסלול" };
+    if ($("viewSel").value && $("viewSel").value !== "all") setView($("viewSel").value); else setView("all");
+    $("trackCount").textContent = `${track.length} נקודות במסלול` + (track.length ? ` · מ-${dt(track[0].t)} עד ${dt(track[track.length - 1].t)}` : "");
+  }
+  $("exportAll").addEventListener("click", () => download("trip-backup.json", JSON.stringify({ ...st, recording: false }, null, 2), "application/json"));
+  $("importAll").addEventListener("change", (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { try { st = Object.assign({}, defaults, JSON.parse(rd.result)); save(); applyTheme(); renderAll(); toast("הגיבוי נטען."); } catch (err) { toast("קובץ גיבוי לא תקין."); } };
+    rd.readAsText(f);
+  });
+  $("resetAll").addEventListener("click", () => {
+    if (!confirm("למחוק פריטים שהוספת, סכנות וסימוני ציוד? (המסלול נשאר)")) return;
+    st = Object.assign({}, st, { custom: [], hazards: [], gearDone: {}, gearFlag: {} }); save(); renderAll();
+  });
+
+  // ---------- הגדרות ----------
+  function applyTheme() {
+    document.documentElement.style.setProperty("--fs", st.fs + "px");
+    document.documentElement.setAttribute("data-contrast", st.contrast ? "high" : "");
+    if (st.theme === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", st.theme);
+  }
+  $("fs").value = st.fs; $("contrast").checked = st.contrast; $("theme").value = st.theme;
+  $("travelMin").value = st.travelMin; $("speed").value = st.speed; $("interval").value = st.interval;
+  $("fs").addEventListener("input", (e) => { st.fs = +e.target.value; applyTheme(); save(); });
+  $("contrast").addEventListener("change", (e) => { st.contrast = e.target.checked; applyTheme(); save(); });
+  $("theme").addEventListener("change", (e) => { st.theme = e.target.value; applyTheme(); save(); });
+  $("travelMin").addEventListener("change", (e) => { st.travelMin = Math.max(0, +e.target.value || 0); save(); renderFlights(); updateLive(); });
+  $("speed").addEventListener("change", (e) => { st.speed = Math.max(5, +e.target.value || 40); save(); updateLive(); });
+  $("interval").addEventListener("change", (e) => { st.interval = Math.max(1, +e.target.value || 1); save(); renderRec(); });
+
+  // ---------- טאבים ----------
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function selectTab(name) {
+    tabs.forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === name ? "true" : "false"));
+    document.querySelectorAll('[role="tabpanel"]').forEach((p) => (p.hidden = p.id !== "sec-" + name));
+    if (name === "mp") setTimeout(() => map.invalidateSize(), 50);
+    if (name === "fl") renderFlights();
+    if (name === "sl") renderSleep();
+  }
+  tabs.forEach((t) => t.addEventListener("click", () => selectTab(t.dataset.tab)));
+  tabs.forEach((t) => t.addEventListener("keydown", (e) => {
+    const i = tabs.indexOf(t);
+    if (e.key === "ArrowLeft") tabs[(i + 1) % tabs.length].focus();
+    if (e.key === "ArrowRight") tabs[(i - 1 + tabs.length) % tabs.length].focus();
+  }));
+
+  function renderAll() { renderItinerary(); renderFlights(); renderHazards(); drawHazards(); renderGear(); renderRec(); renderAttractions(); renderSleep(); }
+
+  // ---------- אתחול ----------
+  $("title").textContent = window.TRIP.title;
+  applyTheme(); renderAll();
+  loadTrack().then((pts) => { track = pts; afterTrackChange(); updateLive(); if (st.recording) startRec(); })
+    .catch(() => { toast("לא ניתן לפתוח את אחסון המסלול במכשיר הזה."); afterTrackChange(); });
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
