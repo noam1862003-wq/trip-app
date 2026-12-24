@@ -73,13 +73,13 @@
   /* התאמה למחשב. בטלפון אין שינוי */
   @media (min-width: 901px) {
     header { padding-inline: max(16px, calc((100% - 1368px) / 2)); }
-    .hero { max-width:1368px; height:260px; margin:12px auto; width:calc(100% - 32px); }
+    .hero { max-width:1368px; height:clamp(180px, 30vh, 260px); margin:12px auto; width:calc(100% - 32px); }
     nav[role="tablist"] { display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); padding-inline: max(16px, calc((100% - 1368px) / 2)); }
     nav[role="tablist"] button { min-width:0; white-space:normal; }
     main { max-width:1400px; }
     .mapgrid { grid-template-columns: minmax(0,1fr) 380px; }
-    #map { height: calc(100vh - 190px); min-height:480px; }
-    .side { max-height: calc(100vh - 190px); min-height:480px; overflow-y:auto; }
+    #map { height: calc(100vh - 190px); min-height:340px; }
+    .side { max-height: calc(100vh - 190px); min-height:340px; overflow-y:auto; }
     .side > .card { margin:0; flex:none; }
     .mapgrid > div { position:sticky; top:136px; }
     .side { position:sticky; top:136px; }
