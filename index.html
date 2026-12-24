@@ -11,7 +11,7 @@
   :root { --bg:#f6f4ef; --fg:#1f2328; --muted:#5f6670; --card:#ffffff; --line:#dcd8cf; --accent:#1d4e5f; --danger:#a83232; --ok:#2e6b3f; --fs:17px; --hl:#b5523b; }
   .pin { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.35); }
   .pin svg { width:18px; height:18px; }
-  .hero { height:150px; border-radius:12px; background-size:cover; background-position:center; position:relative; margin:12px 0; overflow:hidden; }
+  .hero { height:150px; border-radius:12px; background-size:cover; background-position:center 27%; position:relative; margin:12px 0; overflow:hidden; }
   .hero::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 30%, rgba(0,0,0,.6)); }
   .hero span { position:absolute; bottom:10px; right:14px; z-index:1; color:#fff; font-size:1.3em; font-weight:700; }
   .banner { height:110px; border-radius:12px; background-size:cover; background-position:center; margin-bottom:10px; position:relative; overflow:hidden; }
@@ -59,7 +59,7 @@
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   input, select, textarea { font: inherit; padding: 8px; border-radius: 8px; border:1px solid var(--line); background: var(--card); color: var(--fg); min-height: 44px; }
   label { display:inline-flex; gap:6px; align-items:center; min-height:44px; }
-  .sr-only { position:absolute; left:-9999px; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   /* מפה: בדסקטופ מפה + פאנל צד; בטלפון מוערם */
   .mapgrid { display:grid; grid-template-columns: minmax(0,1fr) 340px; gap: 12px; align-items: start; }
   #map { height: 62vh; min-height: 340px; border-radius: 12px; border:1px solid var(--line); }
@@ -70,6 +70,25 @@
   svg.alt { width:100%; height:90px; background: var(--card); border:1px solid var(--line); border-radius:8px; }
   #alert { font-weight:700; padding:8px; border-radius:8px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  /* התאמה למחשב. בטלפון אין שינוי */
+  @media (min-width: 901px) {
+    header { padding-inline: max(16px, calc((100% - 1368px) / 2)); }
+    .hero { max-width:1368px; height:260px; margin:12px auto; width:calc(100% - 32px); }
+    nav[role="tablist"] { display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); padding-inline: max(16px, calc((100% - 1368px) / 2)); }
+    nav[role="tablist"] button { min-width:0; white-space:normal; }
+    main { max-width:1400px; }
+    .mapgrid { grid-template-columns: minmax(0,1fr) 380px; }
+    #map { height: calc(100vh - 190px); min-height:480px; }
+    .side { max-height: calc(100vh - 190px); min-height:480px; overflow-y:auto; }
+    .side > .card { margin:0; flex:none; }
+    .mapgrid > div { position:sticky; top:136px; }
+    .side { position:sticky; top:136px; }
+    #atList, #flList, #slList, #grList, #hzList { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px,1fr)); gap:12px; align-items:start; }
+    #atList > .card, #flList > .card, #slList > .card, #grList > .card, #hzList > .card { margin:0; }
+    #flList > .card, #grList > .card { align-self:stretch; }
+    .banner { height:160px; }
+    #sec-st { max-width:800px; margin:0 auto; }
+  }
 </style>
 </head>
 <body>

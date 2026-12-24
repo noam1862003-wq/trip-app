@@ -1,5 +1,5 @@
 // שומר את קבצי האפליקציה כדי שתעבוד גם בלי אינטרנט. מפת אריחים לא נשמרת.
-const CACHE = "trip-app-v1";
+const CACHE = "trip-app-v2";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg", "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css"];
 
 self.addEventListener("install", (e) => {
